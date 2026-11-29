@@ -47,7 +47,7 @@ Track work in `~/.ai/projects/`. This directory is a git repo. Plans and design 
 ├── info.yaml                  description, initiative
 └── {project}/
     ├── info.yaml              project fields
-    ├── objective.md           what the project must achieve
+    ├── requirements.md        what the project must achieve
     ├── research.md            reusable findings for other agents (no progress, no decisions)
     └── plan/
         ├── plan-summary.md    the official approved plan
@@ -65,19 +65,19 @@ Create `outputs/` only when it has content. Use short lowercase names with hyphe
 **`info.yaml`.** Leave out empty fields. Time format: `YYYY-MM-DDTHH:MM:SS`.
 
 - Project and task: `description`, `created`, `updated`, `completed`, `status`, optional `depends_on`.
-- Status values: `scoping`, `ready-to-execute`, `in-progress`, `done`, `blocked`, `cancelled`.
+- Status values: `defining-requirements`, `planning`, `ready-to-execute`, `in-progress`, `done`, `blocked`, `cancelled`.
 
 **Start.**
 
 1. List the programs and read their `info.yaml`.
 2. Ask the user which program the work belongs to. Offer a new program as an option. Do not create a program without approval.
 3. If the work might continue a project, list the candidates and ask. Never pick one silently.
-4. Create `info.yaml` (status `scoping`) and `objective.md`. Get the user to approve the objective before you plan.
+4. Create `info.yaml` (status `defining-requirements`) and `requirements.md`. Get the user to approve the requirements. Then set the project to `planning`.
 
 **Plan.**
 
 1. Write findings to `research.md` as you learn them.
-2. Write `plan/plan-summary.md` and, for each task, `info.yaml` and `plan.md`. Set `depends_on` where a task or project needs another to finish first.
+2. Write `plan/plan-summary.md` and, for each task, `info.yaml` (status `planning`) and `plan.md`. Set `depends_on` where a task or project needs another to finish first.
 3. Log planning notes and decisions in `plan/execution.md`.
 4. Show the plan to the user. Do not execute before the user approves.
 5. After approval, update `plan-summary.md` to the approved plan. Set the project and every task to `ready-to-execute`.
@@ -101,7 +101,7 @@ Create `outputs/` only when it has content. Use short lowercase names with hyphe
 
 **Status and time.**
 
-- Set `ready-to-execute` when the user approves the plan. Set `in-progress` when work starts. Set `cancelled` when the user stops the work. Log the reason for `blocked` and `cancelled`.
+- Set `planning` when the user approves the requirements. Set `ready-to-execute` when the user approves the plan. Set `in-progress` when work starts. Set `cancelled` when the user stops the work. Log the reason for `blocked` and `cancelled`.
 - Change `updated` when a file of the item changes. A project's `updated` also changes when one of its tasks changes.
 - Add `completed` only when the item becomes `done`. If a `done` item needs more work, set `in-progress` and remove `completed`.
 
