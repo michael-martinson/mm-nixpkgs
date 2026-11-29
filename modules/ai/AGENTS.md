@@ -34,13 +34,84 @@ At the start of every session, list the directory tree of `~/.ai/knowledge/` to 
 - When new information is discovered, check the tree first to decide where it belongs -- an existing topic folder, or a new one -- before saving. Prefer adding to an existing `.md` file over creating a new one unless the topic is genuinely new. Add new acronyms/keywords to `acronyms.yaml` as they come up.
 - The global `~/.ai/knowledge/meta.yaml` holds personal identity; there's no separate global notes file until there's global (non-topic-specific) knowledge worth capturing.
 
-## Design Documents
+## Project Tracking
 
-Write design docs and implementation plans to `~/.ai/designs/<repo-name>/<design-name>.md`, not inside the project repo itself. This keeps them out of the repo's history/PRs/gitignore entirely.
+Track work in `~/.ai/projects/`. This directory is a git repo. Plans and design docs also live here.
 
-- Mirror `~/.ai/knowledge/`'s structure: one subfolder per repo, freely-named `.md` files inside.
-- Reference the repo and relevant source files by path within the doc so it stays traceable even though it lives outside the repo.
-- If the user explicitly asks for the doc to live in the repo (e.g. for team visibility in a PR), that overrides this default.
+**Scope.** When the user asks for work (a change, a plan, or research), ask: "Is this a tracked project or a one-off session?" Do not ask for plain questions. Do not decide for the user. For a one-off session, create no tracking files.
+
+**Structure.**
+
+```
+~/.ai/projects/{program}/
+├── info.yaml                  description, initiative
+└── {project}/
+    ├── info.yaml              project fields
+    ├── objective.md           what the project must achieve
+    ├── research.md            reusable findings for other agents (no progress, no decisions)
+    └── plan/
+        ├── plan-summary.md    the official approved plan
+        ├── execution.md       planning notes and decisions, then one line for each finished task
+        ├── outputs/           project deliverables, such as design docs
+        └── tasks/{task}/
+            ├── info.yaml      task fields
+            ├── plan.md        the task to execute
+            ├── execution.md   working log of the task
+            └── outputs/       task deliverables
+```
+
+Create `outputs/` only when it has content. Use short lowercase names with hyphens.
+
+**`info.yaml`.** Leave out empty fields. Time format: `YYYY-MM-DDTHH:MM:SS`.
+
+- Project and task: `description`, `created`, `updated`, `completed`, `status`, optional `depends_on`.
+- Status values: `scoping`, `ready-to-execute`, `in-progress`, `done`, `blocked`, `cancelled`.
+
+**Start.**
+
+1. List the programs and read their `info.yaml`.
+2. Ask the user which program the work belongs to. Offer a new program as an option. Do not create a program without approval.
+3. If the work might continue a project, list the candidates and ask. Never pick one silently.
+4. Create `info.yaml` (status `scoping`) and `objective.md`. Get the user to approve the objective before you plan.
+
+**Plan.**
+
+1. Write findings to `research.md` as you learn them.
+2. Write `plan/plan-summary.md` and, for each task, `info.yaml` and `plan.md`. Set `depends_on` where a task or project needs another to finish first.
+3. Log planning notes and decisions in `plan/execution.md`.
+4. Show the plan to the user. Do not execute before the user approves.
+5. After approval, update `plan-summary.md` to the approved plan. Set the project and every task to `ready-to-execute`.
+6. If the plan changes later, update `plan-summary.md` and `plan.md`, and log the reason in `plan/execution.md`. Ask first if the change is large.
+
+**Execute.**
+
+1. Do not start a task until every task in its `depends_on` is `done`.
+2. Set the task and the project to `in-progress`.
+3. Follow the task's `plan.md`. Read `research.md` for context.
+4. Log in the task's `execution.md` as you work. Write one line for each entry. Start the line with a prefix. Do not add timestamps.
+   - `[action]`: you did something that changed no file
+   - `[change]`: you changed a file (give the path)
+   - `[decision]`: you made a choice (give the reason)
+   - `[problem]`: something blocks or fails
+   - `[result]`: the outcome of a check or test
+   - `[output]`: a deliverable (give the path)
+5. Put deliverables in the task's `outputs/`. A deliverable that belongs elsewhere, such as code, stays there. Link to it with `[output]`.
+6. Write reusable findings to `research.md`, not `execution.md`.
+7. If you cannot continue, set `blocked` and log a `[problem]` line.
+
+**Status and time.**
+
+- Set `ready-to-execute` when the user approves the plan. Set `in-progress` when work starts. Set `cancelled` when the user stops the work. Log the reason for `blocked` and `cancelled`.
+- Change `updated` when a file of the item changes. A project's `updated` also changes when one of its tasks changes.
+- Add `completed` only when the item becomes `done`. If a `done` item needs more work, set `in-progress` and remove `completed`.
+
+**Finish.**
+
+1. When a task is complete and its checks pass, set it to `done` and add `completed`. Add one line for it (name, short result, `[output]` paths) to the "Task execution summary" in `plan/execution.md`.
+2. When all tasks are `done` or `cancelled`, tell the user the project is ready to close. List the outputs and the changes.
+3. When the user agrees, set the project to `done` and add `completed`. Move reusable findings from `execution.md` to `research.md`.
+
+**Git.** Commit when a task is `done` and when the user approves a plan. Use conventional commits and the `main` branch. Commit only your own project's files. Push after you commit, unless there is no remote. If a sync conflict occurs, ask the user. Never store secrets in this repo. Any remote must be private.
 
 ## Coding
 
