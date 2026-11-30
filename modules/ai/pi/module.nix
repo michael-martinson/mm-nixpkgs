@@ -20,22 +20,6 @@ let
 
   extensionNames = builtins.attrNames (builtins.readDir ./extensions);
 
-  # Wrapped only if authTokenCommand is set - exports the resolved token as
-  # an env var fresh on every launch (the SDK reads it directly, bypassing
-  # auth.json entirely - see authTokenCommand's description for why).
-  effectivePackage =
-    if cfg.authTokenCommand == null then
-      cfg.package
-    else
-      pkgs.symlinkJoin {
-        name = "pi-with-auth-token";
-        paths = [ cfg.package ];
-        nativeBuildInputs = [ pkgs.makeWrapper ];
-        postBuild = ''
-          wrapProgram $out/bin/pi --run 'export ${cfg.authTokenEnvVar}="$(${lib.concatStringsSep " " cfg.authTokenCommand})"'
-        '';
-      };
-
   gmailScopeUrls = {
     readonly = "https://www.googleapis.com/auth/gmail.readonly";
     modify = "https://www.googleapis.com/auth/gmail.modify";
@@ -56,34 +40,24 @@ in
 
     package = mkPackageOption pkgs "pi" { };
 
-    defaultProvider = mkOption {
-      description = "settings.json defaultProvider - the startup AI provider.";
-      type = types.nullOr types.str;
-      default = null;
-    };
+    models = {
+      defaultProvider = mkOption {
+        description = "settings.json defaultProvider - the startup AI provider.";
+        type = types.nullOr types.str;
+        default = null;
+      };
 
-    defaultModel = mkOption {
-      description = "settings.json defaultModel - the startup model ID. Just the initial pick, switch anytime with /model.";
-      type = types.nullOr types.str;
-      default = null;
-    };
+      defaultModel = mkOption {
+        description = "settings.json defaultModel - the startup model ID. Just the initial pick, switch anytime with /model.";
+        type = types.nullOr types.str;
+        default = null;
+      };
 
-    providerBaseUrls = mkOption {
-      description = "models.json providers.<id>.baseUrl - routes a built-in provider through a proxy/gateway, keeping its own models and auth.";
-      type = types.attrsOf types.str;
-      default = { };
-    };
-
-    authTokenCommand = mkOption {
-      description = "Command that prints a bearer token, exported as authTokenEnvVar fresh on every Pi launch (bypasses auth.json, which has no short-lived-token credential type).";
-      type = types.nullOr (types.listOf types.str);
-      default = null;
-    };
-
-    authTokenEnvVar = mkOption {
-      description = "Env var authTokenCommand's resolved token is exported as.";
-      type = types.str;
-      default = "ANTHROPIC_AUTH_TOKEN";
+      providerBaseUrls = mkOption {
+        description = "models.json providers.<id>.baseUrl - routes a built-in provider through a proxy/gateway, keeping its own models and auth.";
+        type = types.attrsOf types.str;
+        default = { };
+      };
     };
 
     mcp = {
@@ -109,7 +83,7 @@ in
 
   config = mkIf cfg.enable (mkMerge [
     {
-      environment.systemPackages = [ effectivePackage ];
+      environment.systemPackages = [ cfg.package ];
 
       environment.etc = lib.listToAttrs (
         map (name: {
@@ -128,34 +102,32 @@ in
         "L+ /home/${cfg.username}/.pi/agent/extensions/mm-${name} - - - - /etc/mm-pi/extensions/${name}"
       ) extensionNames;
     }
-    (mkIf (cfg.defaultProvider != null || cfg.defaultModel != null) {
+    (mkIf (cfg.models.defaultProvider != null || cfg.models.defaultModel != null) {
       # A real writable copy, not a symlink - Pi locks (mkdir) next to its
       # config files on some operations, which needs a writable directory.
       systemd.tmpfiles.rules = [
         "r /home/${cfg.username}/.pi/agent/settings.json"
-        "C /home/${cfg.username}/.pi/agent/settings.json 0600 ${cfg.username} users - ${pkgs.writeText "settings.json" (
-          builtins.toJSON (
-            optionalAttrs (cfg.defaultProvider != null) { defaultProvider = cfg.defaultProvider; }
-            // optionalAttrs (cfg.defaultModel != null) { defaultModel = cfg.defaultModel; }
+        "C /home/${cfg.username}/.pi/agent/settings.json 0600 ${cfg.username} users - ${
+          pkgs.writeText "settings.json" (
+            builtins.toJSON (
+              optionalAttrs (cfg.models.defaultProvider != null) { defaultProvider = cfg.models.defaultProvider; }
+              // optionalAttrs (cfg.models.defaultModel != null) { defaultModel = cfg.models.defaultModel; }
+            )
           )
-        )}"
+        }"
       ];
     })
-    (mkIf (cfg.providerBaseUrls != { }) {
+    (mkIf (cfg.models.providerBaseUrls != { }) {
       systemd.tmpfiles.rules = [
         "r /home/${cfg.username}/.pi/agent/models.json"
-        "C /home/${cfg.username}/.pi/agent/models.json 0600 ${cfg.username} users - ${pkgs.writeText "models.json" (
-          builtins.toJSON {
-            providers = lib.mapAttrs (_name: baseUrl: { inherit baseUrl; }) cfg.providerBaseUrls;
-          }
-        )}"
+        "C /home/${cfg.username}/.pi/agent/models.json 0600 ${cfg.username} users - ${
+          pkgs.writeText "models.json" (
+            builtins.toJSON {
+              providers = lib.mapAttrs (_name: baseUrl: { inherit baseUrl; }) cfg.models.providerBaseUrls;
+            }
+          )
+        }"
       ];
-    })
-    (mkIf (cfg.authTokenCommand != null) {
-      # An orphaned auth.json credential would override authTokenEnvVar -
-      # Pi passes a stored credential straight to the SDK instead of
-      # falling back to the ambient environment.
-      systemd.tmpfiles.rules = [ "r /home/${cfg.username}/.pi/agent/auth.json" ];
     })
     (mkIf cfg.mcp.enable {
       sops.templates."pi-mcp.json" = {
