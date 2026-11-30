@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  inputs,
   ...
 }:
 let
@@ -98,7 +97,7 @@ in
           ++ [
             wezterm
             bitwarden-desktop
-            inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
+            zen-browser
             nextcloud-client
             discord
 

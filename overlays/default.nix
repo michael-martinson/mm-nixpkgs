@@ -10,6 +10,10 @@ let
     myLibrary = inputs.self.library;
   };
 
+  zen = final: _prev: {
+    zen-browser = inputs.zen-browser.packages.${final.stdenv.hostPlatform.system}.default;
+  };
+
   disabledOverlays = [
   ];
 
@@ -41,6 +45,7 @@ let
   default = composeManyExtensions [
     localOverlays
     library
+    zen
     # packages - enable when we add another package
     inputs.pi.overlays.default
   ];
