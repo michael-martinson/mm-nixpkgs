@@ -60,11 +60,6 @@ in
       };
     };
 
-    slack = {
-      enable = mkEnableOption "slack-cli and its skill, so pi can read Slack (run `slack-cli login` once)";
-      package = mkPackageOption pkgs "slack-cli" { };
-    };
-
     mcp = {
       enable = mkEnableOption "pi mcp.json file";
       gmail = {
@@ -107,15 +102,6 @@ in
         "L+ /home/${cfg.username}/.pi/agent/extensions/mm-${name} - - - - /etc/mm-pi/extensions/${name}"
       ) extensionNames;
     }
-    (mkIf cfg.slack.enable {
-      environment.systemPackages = [ cfg.slack.package ];
-
-      systemd.tmpfiles.rules = [
-        "d /home/${cfg.username}/.agents 0755 ${cfg.username} users -"
-        "d /home/${cfg.username}/.agents/skills 0755 ${cfg.username} users -"
-        "L+ /home/${cfg.username}/.agents/skills/slack-cli - - - - ${cfg.slack.package}/share/skills/slack-cli"
-      ];
-    })
     (mkIf (cfg.models.defaultProvider != null || cfg.models.defaultModel != null) {
       # A real writable copy, not a symlink - Pi locks (mkdir) next to its
       # config files on some operations, which needs a writable directory.

@@ -14,16 +14,6 @@ let
     zen-browser = inputs.zen-browser.packages.${final.stdenv.hostPlatform.system}.default;
   };
 
-  # slack-cli plus its agent skill, which lives in the same repo.
-  slack-cli = final: _prev: {
-    slack-cli = inputs.slack-cli.packages.${final.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-      postInstall = (old.postInstall or "") + ''
-        mkdir -p $out/share/skills
-        cp -r $src/.claude/skills/slack-cli $out/share/skills/
-      '';
-    });
-  };
-
   disabledOverlays = [
   ];
 
@@ -56,7 +46,6 @@ let
     localOverlays
     library
     zen
-    slack-cli
     # packages - enable when we add another package
     inputs.pi.overlays.default
   ];
