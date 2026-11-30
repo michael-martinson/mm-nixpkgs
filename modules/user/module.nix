@@ -56,20 +56,7 @@ in
     packages = mkOption {
       description = "System packages for this user.";
       type = types.listOf types.package;
-      default =
-        with pkgs;
-        (defaultShellPackages pkgs)
-        ++ [
-          wezterm
-          bitwarden-desktop
-          inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
-          nextcloud-client
-          discord
-
-          libreoffice
-          hunspell
-          hunspellDicts.en_US
-        ];
+      default = [ ];
     };
 
     homeManager = {
@@ -104,7 +91,21 @@ in
         description = cfg.fullName;
         extraGroups = cfg.extraGroups;
         shell = pkgs.fish;
-        packages = cfg.packages ++ (defaultShellPackages pkgs);
+        packages =
+          with pkgs;
+          cfg.packages
+          ++ (defaultShellPackages pkgs)
+          ++ [
+            wezterm
+            bitwarden-desktop
+            inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
+            nextcloud-client
+            discord
+
+            libreoffice
+            hunspell
+            hunspellDicts.en_US
+          ];
       };
 
       # Dev setup
