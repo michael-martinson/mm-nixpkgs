@@ -130,22 +130,7 @@ in
       mm.ai = {
         enable = true;
         username = cfg.username;
-        pi = {
-          enable = true;
-          mcp = {
-            enable = true;
-            gmail = {
-              enable = true;
-              scopes = [
-                "readonly"
-                "modify"
-                "compose"
-                "settings"
-              ];
-            };
-          };
-        };
-
+        pi.enable = true;
       };
     }
     (mkIf cfg.homeManager.enable {

@@ -39,7 +39,9 @@ in
       type = types.lines;
       default =
         builtins.readFile ./AGENTS.md
-        + lib.optionalString (cfg.extraAgentsMdFile != null) ("\n" + builtins.readFile cfg.extraAgentsMdFile);
+        + lib.optionalString (cfg.extraAgentsMdFile != null) (
+          "\n" + builtins.readFile cfg.extraAgentsMdFile
+        );
       defaultText = lib.literalExpression "the contents of ./AGENTS.md, followed by mm.ai.extraAgentsMdFile when it is set";
     };
 
@@ -82,6 +84,18 @@ in
       mm.pi = {
         enable = true;
         inherit (cfg) username;
+        mcp = {
+          enable = true;
+          gmail = {
+            enable = true;
+            scopes = [
+              "readonly"
+              "modify"
+              "compose"
+              "settings"
+            ];
+          };
+        };
       };
     })
   ];
