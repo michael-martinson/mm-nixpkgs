@@ -40,6 +40,18 @@ in
 
     package = mkPackageOption pkgs "pi" { };
 
+    defaultProvider = mkOption {
+      description = "settings.json defaultProvider - the startup AI provider.";
+      type = types.nullOr types.str;
+      default = null;
+    };
+
+    defaultModel = mkOption {
+      description = "settings.json defaultModel - the startup model ID. Just the initial pick, switch anytime with /model.";
+      type = types.nullOr types.str;
+      default = null;
+    };
+
     mcp = {
       enable = mkEnableOption "pi mcp.json file";
       gmail = {
@@ -82,6 +94,19 @@ in
         "L+ /home/${cfg.username}/.pi/agent/extensions/mm-${name} - - - - /etc/mm-pi/extensions/${name}"
       ) extensionNames;
     }
+    (mkIf (cfg.defaultProvider != null || cfg.defaultModel != null) {
+      # A real writable copy, not a symlink - Pi locks (mkdir) next to its
+      # config files on some operations, which needs a writable directory.
+      systemd.tmpfiles.rules = [
+        "r /home/${cfg.username}/.pi/agent/settings.json"
+        "C /home/${cfg.username}/.pi/agent/settings.json 0600 ${cfg.username} users - ${pkgs.writeText "settings.json" (
+          builtins.toJSON (
+            optionalAttrs (cfg.defaultProvider != null) { defaultProvider = cfg.defaultProvider; }
+            // optionalAttrs (cfg.defaultModel != null) { defaultModel = cfg.defaultModel; }
+          )
+        )}"
+      ];
+    })
     (mkIf cfg.mcp.enable {
       sops.templates."pi-mcp.json" = {
         owner = cfg.username;
