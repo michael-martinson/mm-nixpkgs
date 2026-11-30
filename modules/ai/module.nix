@@ -23,11 +23,24 @@ in
       type = types.nonEmptyStr;
     };
 
+    extraAgentsMdFile = mkOption {
+      description = ''
+        Path to a markdown file with rules that are specific to this configuration.
+        The default agentsMd appends the file to the shared ./AGENTS.md.
+        Has no effect if agentsMd is set directly.
+      '';
+      type = types.nullOr types.path;
+      default = null;
+      example = lib.literalExpression "./agents-extra.md";
+    };
+
     agentsMd = mkOption {
       description = "Contents of ~/.ai/AGENTS.md.";
       type = types.lines;
-      default = builtins.readFile ./AGENTS.md;
-      defaultText = lib.literalExpression "the contents of ./AGENTS.md";
+      default =
+        builtins.readFile ./AGENTS.md
+        + lib.optionalString (cfg.extraAgentsMdFile != null) ("\n" + builtins.readFile cfg.extraAgentsMdFile);
+      defaultText = lib.literalExpression "the contents of ./AGENTS.md, followed by mm.ai.extraAgentsMdFile when it is set";
     };
 
     claude.enable = mkEnableOption "mm.claude for mm.ai.username (see modules/claude)";

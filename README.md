@@ -131,6 +131,9 @@ mm.ai = {
                          # via this module) a given tool is actually installed.
   username = "mmartinson";
 
+  extraAgentsMdFile = ./agents-extra.md; # optional: appended to the shared AGENTS.md (this
+                                          # configuration's own rules). Read when Nix evaluates.
+
   claude.enable = true; # turns on mm.claude (below) for mm.ai.username
   pi.enable = true;      # turns on mm.pi (below) for mm.ai.username
 
