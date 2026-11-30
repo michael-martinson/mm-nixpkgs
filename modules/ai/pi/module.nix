@@ -10,11 +10,23 @@ let
     mkOption
     mkEnableOption
     mkPackageOption
+    mkMerge
     types
+    attrsets
     ;
+  inherit (config) sops;
+  inherit (attrsets) optionalAttrs;
   cfg = config.mm.pi;
 
   extensionNames = builtins.attrNames (builtins.readDir ./extensions);
+
+  gmailScopeUrls = {
+    readonly = "https://www.googleapis.com/auth/gmail.readonly";
+    modify = "https://www.googleapis.com/auth/gmail.modify";
+    compose = "https://www.googleapis.com/auth/gmail.compose";
+    settings = "https://www.googleapis.com/auth/gmail.settings.basic";
+  };
+
 in
 {
   options.mm.pi = {
@@ -26,26 +38,73 @@ in
     };
 
     package = mkPackageOption pkgs "pi" { };
+
+    mcp = {
+      enable = mkEnableOption "pi mcp.json file";
+      gmail = {
+        enable = mkEnableOption "gmail MCP server for pi";
+        scopes = mkOption {
+          description = ''
+            Gmail access that pi asks for at sign-in.
+
+            * readonly: read mail. 
+            * modify: labels, trash, spam.
+            * compose: drafts and sending. settings: create filters.
+            * settings: create filter
+          '';
+          type = types.listOf (types.enum (builtins.attrNames gmailScopeUrls));
+          default = [ "readonly" ];
+        };
+      };
+    };
   };
 
-  config = mkIf cfg.enable {
-    environment.systemPackages = [ cfg.package ];
+  config = mkIf cfg.enable (mkMerge [
+    {
+      environment.systemPackages = [ cfg.package ];
 
-    environment.etc = lib.listToAttrs (
-      map (name: {
-        name = "mm-pi/extensions/${name}";
-        value.source = ./extensions/${name};
-      }) extensionNames
-    );
+      environment.etc = lib.listToAttrs (
+        map (name: {
+          name = "mm-pi/extensions/${name}";
+          value.source = ./extensions/${name};
+        }) extensionNames
+      );
 
-    systemd.tmpfiles.rules = [
-      "d /home/${cfg.username}/.pi 0755 ${cfg.username} users -"
-      "d /home/${cfg.username}/.pi/agent 0755 ${cfg.username} users -"
-      "d /home/${cfg.username}/.pi/agent/extensions 0755 ${cfg.username} users -"
-    ]
-    ++ map (
-      name:
-      "L+ /home/${cfg.username}/.pi/agent/extensions/mm-${name} - - - - /etc/mm-pi/extensions/${name}"
-    ) extensionNames;
-  };
+      systemd.tmpfiles.rules = [
+        "d /home/${cfg.username}/.pi 0755 ${cfg.username} users -"
+        "d /home/${cfg.username}/.pi/agent 0755 ${cfg.username} users -"
+        "d /home/${cfg.username}/.pi/agent/extensions 0755 ${cfg.username} users -"
+      ]
+      ++ map (
+        name:
+        "L+ /home/${cfg.username}/.pi/agent/extensions/mm-${name} - - - - /etc/mm-pi/extensions/${name}"
+      ) extensionNames;
+    }
+    (mkIf cfg.mcp.enable {
+      sops.templates."pi-mcp.json" = {
+        owner = cfg.username;
+        content = builtins.toJSON {
+          mcpServers =
+            { }
+            // optionalAttrs (cfg.mcp.gmail.enable) {
+              gmail = {
+                url = "https://gmailmcp.googleapis.com/mcp/v1";
+                description = "Manage Gmail";
+                exposure = "hidden";
+                oauth = {
+                  clientId = sops.placeholder.gmail-mcp-client-id;
+                  clientSecret = sops.placeholder.gmail-mcp-client-secret;
+                  callbackPort = 8765;
+                  scope = lib.concatStringsSep " " (map (name: gmailScopeUrls.${name}) cfg.mcp.gmail.scopes);
+                };
+              };
+            };
+        };
+      };
+
+      systemd.tmpfiles.rules = [
+        "L+ /home/${cfg.username}/.pi/agent/mcp.json - - - - ${config.sops.templates."pi-mcp.json".path}"
+      ];
+    })
+  ]);
 }
