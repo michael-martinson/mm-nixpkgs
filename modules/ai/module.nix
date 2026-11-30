@@ -93,6 +93,7 @@ in
               "modify"
               "compose"
               "settings"
+              "labels"
             ];
           };
         };

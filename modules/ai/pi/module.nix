@@ -25,6 +25,7 @@ let
     modify = "https://www.googleapis.com/auth/gmail.modify";
     compose = "https://www.googleapis.com/auth/gmail.compose";
     settings = "https://www.googleapis.com/auth/gmail.settings.basic";
+    labels = "https://www.googleapis.com/auth/gmail.labels";
   };
 
 in
@@ -51,6 +52,7 @@ in
             * modify: labels, trash, spam.
             * compose: drafts and sending. settings: create filters.
             * settings: create filter
+            * labels: create and edit labels.
           '';
           type = types.listOf (types.enum (builtins.attrNames gmailScopeUrls));
           default = [ "readonly" ];
