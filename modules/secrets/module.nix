@@ -9,6 +9,9 @@ in
     username = mkOption {
       type = str;
     };
+    defaultSopsFile = mkOption {
+      type = path;
+    };
     secrets = mkOption {
       type = listOf str;
       default = [ ];
@@ -16,7 +19,7 @@ in
   };
   config = {
     sops = {
-      defaultSopsFile = ../../secrets/secrets.yaml;
+      defaultSopsFile = cfg.defaultSopsFile;
       age.sshKeyPaths = [ "/home/${cfg.username}/.ssh/id_ed25519" ];
       secrets = lib.attrsets.genAttrs cfg.secrets (_: { });
     };
