@@ -90,7 +90,6 @@ in
               gmail = {
                 url = "https://gmailmcp.googleapis.com/mcp/v1";
                 description = "Manage Gmail";
-                exposure = "hidden";
                 oauth = {
                   clientId = sops.placeholder.gmail-mcp-client-id;
                   clientSecret = sops.placeholder.gmail-mcp-client-secret;
