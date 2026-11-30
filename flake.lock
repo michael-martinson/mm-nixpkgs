@@ -79,8 +79,29 @@
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs",
         "pi": "pi",
+        "slack-cli": "slack-cli",
         "sops-nix": "sops-nix",
         "zen-browser": "zen-browser"
+      }
+    },
+    "slack-cli": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793041323,
+        "narHash": "sha256-7MFs/ChhqCec1BFTgVxKsXuDW0P2DP0C+MPc5dsBBBA=",
+        "ref": "refs/heads/master",
+        "rev": "1dee42b3b53fd196124e683d424a45fb12f7968f",
+        "revCount": 80,
+        "type": "git",
+        "url": "ssh://git@ghe.anduril.dev/anduril/slack-cli"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@ghe.anduril.dev/anduril/slack-cli"
       }
     },
     "sops-nix": {
