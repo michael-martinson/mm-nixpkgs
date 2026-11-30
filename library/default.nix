@@ -43,6 +43,7 @@ rec {
       jq
       wget
       dig
+      xclip
 
       # neovim - LazyVim config set by mm.dev.neovim
       neovim
