@@ -84,19 +84,6 @@ in
       mm.pi = {
         enable = true;
         inherit (cfg) username;
-        mcp = {
-          enable = true;
-          gmail = {
-            enable = true;
-            scopes = [
-              "readonly"
-              "modify"
-              "compose"
-              "settings"
-              "labels"
-            ];
-          };
-        };
       };
     })
   ];
