@@ -1,0 +1,76 @@
+diff -ruN a/zellij-server/src/notifications.rs b/zellij-server/src/notifications.rs
+--- a/zellij-server/src/notifications.rs	2026-12-01 11:45:34.300516546 -0800
++++ b/zellij-server/src/notifications.rs	2026-12-01 11:45:34.322516586 -0800
+@@ -6,6 +6,7 @@
+ pub enum NotificationProtocol {
+     Osc99,
+     Osc9,
++    Osc777,
+     Bell,
+     Off,
+ }
+@@ -37,6 +38,7 @@
+             HostNotificationProtocol::Auto => Self::from_host_terminal_env(host_terminal_env),
+             HostNotificationProtocol::Osc9 => NotificationProtocol::Osc9,
+             HostNotificationProtocol::Osc99 => NotificationProtocol::Osc99,
++            HostNotificationProtocol::Osc777 => NotificationProtocol::Osc777,
+             HostNotificationProtocol::Bell => NotificationProtocol::Bell,
+             HostNotificationProtocol::Off => NotificationProtocol::Off,
+         }
+@@ -52,6 +54,14 @@
+         match self {
+             NotificationProtocol::Osc99 => Some(format!("\u{1b}]99;;{}\u{7}", payload)),
+             NotificationProtocol::Osc9 => Some(format!("\u{1b}]9;{}\u{7}", payload)),
++            NotificationProtocol::Osc777 => {
++                let clean = |s: &str| -> String {
++                    s.chars()
++                        .filter(|c| !c.is_control() && *c != ';')
++                        .collect()
++                };
++                Some(format!("\u{1b}]777;notify;{};{}\u{7}", clean(title), clean(body)))
++            },
+             NotificationProtocol::Bell => Some("\u{7}".to_owned()),
+             NotificationProtocol::Off => None,
+         }
+diff -ruN a/zellij-server/src/unit/notifications_tests.rs b/zellij-server/src/unit/notifications_tests.rs
+--- a/zellij-server/src/unit/notifications_tests.rs	2026-12-01 11:45:34.304516553 -0800
++++ b/zellij-server/src/unit/notifications_tests.rs	2026-12-01 11:45:34.322516586 -0800
+@@ -96,6 +96,10 @@
+         NotificationProtocol::Bell.render("title", "body"),
+         Some("\u{7}".to_owned())
+     );
++    assert_eq!(
++        NotificationProtocol::Osc777.render("title", "body"),
++        Some("\u{1b}]777;notify;title;body\u{7}".to_owned())
++    );
+     assert_eq!(NotificationProtocol::Off.render("title", "body"), None);
+ }
+ 
+diff -ruN a/zellij-utils/src/input/options.rs b/zellij-utils/src/input/options.rs
+--- a/zellij-utils/src/input/options.rs	2026-12-01 11:45:34.294516535 -0800
++++ b/zellij-utils/src/input/options.rs	2026-12-01 11:45:34.322516586 -0800
+@@ -450,6 +450,8 @@
+     Osc9,
+     #[serde(alias = "osc99")]
+     Osc99,
++    #[serde(alias = "osc777")]
++    Osc777,
+     #[serde(alias = "bell")]
+     Bell,
+     #[serde(alias = "off")]
+@@ -468,6 +470,7 @@
+             Self::Auto => "auto",
+             Self::Osc9 => "osc9",
+             Self::Osc99 => "osc99",
++            Self::Osc777 => "osc777",
+             Self::Bell => "bell",
+             Self::Off => "off",
+         }
+@@ -481,6 +484,7 @@
+             "Auto" | "auto" => Ok(Self::Auto),
+             "Osc9" | "osc9" => Ok(Self::Osc9),
+             "Osc99" | "osc99" => Ok(Self::Osc99),
++            "Osc777" | "osc777" => Ok(Self::Osc777),
+             "Bell" | "bell" => Ok(Self::Bell),
+             "Off" | "off" => Ok(Self::Off),
+             _ => Err(format!("No such host_notification_protocol: {}", s)),
