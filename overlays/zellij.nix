@@ -1,5 +1,5 @@
-# Upgrade Zellij to 0.46.1 (Attention Inbox + OSC 7501 agent status) and patch
-# host_notification_protocol to support and default to "osc777" for non-Kitty terminals.
+# Upgrade Zellij to 0.46.1 for Attention Inbox and OSC 7501 agent status
+# tracking (removable once nixpkgs ships 0.46.1).
 final: prev:
 let
   version = "0.46.1";
@@ -11,7 +11,7 @@ let
   };
 in
 {
-  zellij-unwrapped = prev.zellij-unwrapped.overrideAttrs (old: {
+  zellij-unwrapped = prev.zellij-unwrapped.overrideAttrs {
     inherit version src;
 
     cargoDeps = final.rustPlatform.fetchCargoVendor {
@@ -27,7 +27,5 @@ in
         --replace-fail ', "vendored_curl"' "" \
         --replace-fail ', "terminal"' ""
     '';
-
-    patches = (old.patches or [ ]) ++ [ ./zellij-osc777.patch ];
-  });
+  };
 }
