@@ -1,7 +1,7 @@
 diff -ruN a/zellij-server/src/notifications.rs b/zellij-server/src/notifications.rs
---- a/zellij-server/src/notifications.rs	2026-12-01 11:45:34.300516546 -0800
-+++ b/zellij-server/src/notifications.rs	2026-12-01 11:45:34.322516586 -0800
-@@ -6,6 +6,7 @@
+--- a/zellij-server/src/notifications.rs	2026-12-01 12:03:04.728002910 -0800
++++ b/zellij-server/src/notifications.rs	2026-12-01 12:03:04.768003147 -0800
+@@ -6,13 +6,14 @@
  pub enum NotificationProtocol {
      Osc99,
      Osc9,
@@ -9,6 +9,23 @@ diff -ruN a/zellij-server/src/notifications.rs b/zellij-server/src/notifications
      Bell,
      Off,
  }
+ 
+ impl Default for NotificationProtocol {
+     fn default() -> Self {
+-        NotificationProtocol::Osc9
++        NotificationProtocol::Osc777
+     }
+ }
+ 
+@@ -26,7 +27,7 @@
+         if is_kitty {
+             NotificationProtocol::Osc99
+         } else {
+-            NotificationProtocol::Osc9
++            NotificationProtocol::Osc777
+         }
+     }
+     pub fn resolve(
 @@ -37,6 +38,7 @@
              HostNotificationProtocol::Auto => Self::from_host_terminal_env(host_terminal_env),
              HostNotificationProtocol::Osc9 => NotificationProtocol::Osc9,
@@ -33,8 +50,31 @@ diff -ruN a/zellij-server/src/notifications.rs b/zellij-server/src/notifications
              NotificationProtocol::Off => None,
          }
 diff -ruN a/zellij-server/src/unit/notifications_tests.rs b/zellij-server/src/unit/notifications_tests.rs
---- a/zellij-server/src/unit/notifications_tests.rs	2026-12-01 11:45:34.304516553 -0800
-+++ b/zellij-server/src/unit/notifications_tests.rs	2026-12-01 11:45:34.322516586 -0800
+--- a/zellij-server/src/unit/notifications_tests.rs	2026-12-01 12:03:04.738002969 -0800
++++ b/zellij-server/src/unit/notifications_tests.rs	2026-12-01 12:03:04.768003147 -0800
+@@ -32,11 +32,11 @@
+ fn an_unrecognized_host_falls_back_to_the_legacy_protocol() {
+     assert_eq!(
+         NotificationProtocol::from_host_terminal_env(&env(&[("TERM", "xterm-256color")])),
+-        NotificationProtocol::Osc9
++        NotificationProtocol::Osc777
+     );
+     assert_eq!(
+         NotificationProtocol::from_host_terminal_env(&BTreeMap::new()),
+-        NotificationProtocol::Osc9
++        NotificationProtocol::Osc777
+     );
+ }
+ 
+@@ -54,7 +54,7 @@
+             HostNotificationProtocol::Auto,
+             &env(&[("TERM", "xterm-256color")])
+         ),
+-        NotificationProtocol::Osc9
++        NotificationProtocol::Osc777
+     );
+ }
+ 
 @@ -96,6 +96,10 @@
          NotificationProtocol::Bell.render("title", "body"),
          Some("\u{7}".to_owned())
@@ -46,9 +86,45 @@ diff -ruN a/zellij-server/src/unit/notifications_tests.rs b/zellij-server/src/un
      assert_eq!(NotificationProtocol::Off.render("title", "body"), None);
  }
  
+diff -ruN a/zellij-server/src/unit/screen_tests.rs b/zellij-server/src/unit/screen_tests.rs
+--- a/zellij-server/src/unit/screen_tests.rs	2026-12-01 12:03:04.749003035 -0800
++++ b/zellij-server/src/unit/screen_tests.rs	2026-12-01 12:03:04.770003159 -0800
+@@ -13426,8 +13426,8 @@
+ 
+     assert!(
+         collect_forwarded_notifications(&server_receiver)
+-            .contains("\u{1b}]9;the build finished\u{7}"),
+-        "an unrecognized host is spoken to in the legacy protocol"
++            .contains("\u{1b}]777;notify;the build finished;\u{7}"),
++        "an unrecognized host is spoken to in osc777"
+     );
+ }
+ 
+@@ -13611,8 +13611,8 @@
+         output
+     );
+     assert!(
+-        output.contains("\u{1b}]9;the build finished\u{7}"),
+-        "the other client gets the legacy protocol, got: {:?}",
++        output.contains("\u{1b}]777;notify;;the build finished\u{7}"),
++        "the other client gets osc777, got: {:?}",
+         output
+     );
+ }
+@@ -13629,8 +13629,8 @@
+ 
+     assert_eq!(
+         screen.notification_protocol_for_client(&1),
+-        NotificationProtocol::Osc9,
+-        "an unknown host defaults to the legacy protocol"
++        NotificationProtocol::Osc777,
++        "an unknown host defaults to osc777"
+     );
+ 
+     screen.set_host_notification_protocol(HostNotificationProtocol::Off);
 diff -ruN a/zellij-utils/src/input/options.rs b/zellij-utils/src/input/options.rs
---- a/zellij-utils/src/input/options.rs	2026-12-01 11:45:34.294516535 -0800
-+++ b/zellij-utils/src/input/options.rs	2026-12-01 11:45:34.322516586 -0800
+--- a/zellij-utils/src/input/options.rs	2026-12-01 12:03:04.714002828 -0800
++++ b/zellij-utils/src/input/options.rs	2026-12-01 12:03:04.768003147 -0800
 @@ -450,6 +450,8 @@
      Osc9,
      #[serde(alias = "osc99")]
