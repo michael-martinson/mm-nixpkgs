@@ -24,7 +24,12 @@ in
         "/home/${cfg.username}/.ssh/id_ed25519"
         "/etc/ssh/ssh_host_ed25519_key"
       ];
-      secrets = lib.attrsets.genAttrs cfg.secrets (_: { });
+      secrets =
+        let
+          defaultKeys = lib.attrsets.genAttrs (builtins.filter builtins.isString cfg.secrets) (_: { });
+          moreSecrets = builtins.filter builtins.isAttrs cfg.secrets;
+        in
+        defaultKeys // moreSecrets;
     };
   };
 }
