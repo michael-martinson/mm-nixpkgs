@@ -42,6 +42,16 @@ let
       };
     };
 
+  settings =
+    lib.recursiveUpdate
+      (
+        optionalAttrs (cfg.models.defaultProvider != null) { defaultProvider = cfg.models.defaultProvider; }
+        // optionalAttrs (cfg.models.defaultModel != null) { defaultModel = cfg.models.defaultModel; }
+      )
+      cfg.settings;
+
+  settingsFile = pkgs.writeText "pi-settings.json" (builtins.toJSON settings);
+
 in
 {
   options.mm.pi = {
@@ -53,6 +63,17 @@ in
     };
 
     package = mkPackageOption pkgs "pi" { };
+
+    settings = mkOption {
+      description = ''
+        Initial ~/.pi/agent/settings.json seeded when the file does not exist yet.
+        Pi owns the file afterward so interactive changes survive rebuilds.
+      '';
+      type = (pkgs.formats.json { }).type;
+      default = {
+        defaultTools = [ "+codemode" ];
+      };
+    };
 
     models = {
       defaultProvider = mkOption {
@@ -136,19 +157,10 @@ in
         "L+ /home/${cfg.username}/.pi/agent/extensions/mm-${name} - - - - /etc/mm-pi/extensions/${name}"
       ) extensionNames;
     }
-    (mkIf (cfg.models.defaultProvider != null || cfg.models.defaultModel != null) {
-      # A real writable copy, not a symlink - Pi locks (mkdir) next to its
-      # config files on some operations, which needs a writable directory.
+    (mkIf (settings != { }) {
+      # Seed only when missing so Pi's interactive changes survive rebuilds.
       systemd.tmpfiles.rules = [
-        "r /home/${cfg.username}/.pi/agent/settings.json"
-        "C /home/${cfg.username}/.pi/agent/settings.json 0600 ${cfg.username} users - ${
-          pkgs.writeText "settings.json" (
-            builtins.toJSON (
-              optionalAttrs (cfg.models.defaultProvider != null) { defaultProvider = cfg.models.defaultProvider; }
-              // optionalAttrs (cfg.models.defaultModel != null) { defaultModel = cfg.models.defaultModel; }
-            )
-          )
-        }"
+        "C /home/${cfg.username}/.pi/agent/settings.json 0600 ${cfg.username} users - ${settingsFile}"
       ];
     })
     (mkIf (cfg.models.providers != { }) {
