@@ -42,10 +42,16 @@ let
       };
     };
 
+  defaultSettings = {
+    defaultTools = [ "+codemode" ];
+    notices.cacheMisses = true;
+  };
+
   settings =
     lib.recursiveUpdate
       (
-        optionalAttrs (cfg.models.defaultProvider != null) { defaultProvider = cfg.models.defaultProvider; }
+        defaultSettings
+        // optionalAttrs (cfg.models.defaultProvider != null) { defaultProvider = cfg.models.defaultProvider; }
         // optionalAttrs (cfg.models.defaultModel != null) { defaultModel = cfg.models.defaultModel; }
       )
       cfg.settings;
@@ -66,13 +72,13 @@ in
 
     settings = mkOption {
       description = ''
-        Initial ~/.pi/agent/settings.json seeded when the file does not exist yet.
-        Pi owns the file afterward so interactive changes survive rebuilds.
+        Extra settings merged over the defaults (defaultTools = [ "+codemode" ],
+        notices.cacheMisses = true) and seeded into ~/.pi/agent/settings.json
+        when the file does not exist yet. Pi owns the file afterward so
+        interactive changes survive rebuilds.
       '';
       type = (pkgs.formats.json { }).type;
-      default = {
-        defaultTools = [ "+codemode" ];
-      };
+      default = { };
     };
 
     models = {
