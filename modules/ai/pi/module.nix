@@ -47,14 +47,13 @@ let
     notices.cacheMisses = true;
   };
 
-  settings =
-    lib.recursiveUpdate
-      (
-        defaultSettings
-        // optionalAttrs (cfg.models.defaultProvider != null) { defaultProvider = cfg.models.defaultProvider; }
-        // optionalAttrs (cfg.models.defaultModel != null) { defaultModel = cfg.models.defaultModel; }
-      )
-      cfg.settings;
+  settings = lib.recursiveUpdate (
+    defaultSettings
+    // optionalAttrs (cfg.models.defaultProvider != null) {
+      defaultProvider = cfg.models.defaultProvider;
+    }
+    // optionalAttrs (cfg.models.defaultModel != null) { defaultModel = cfg.models.defaultModel; }
+  ) cfg.settings;
 
   settingsFile = pkgs.writeText "pi-settings.json" (builtins.toJSON settings);
 
@@ -157,18 +156,13 @@ in
         "d /home/${cfg.username}/.pi 0755 ${cfg.username} users -"
         "d /home/${cfg.username}/.pi/agent 0755 ${cfg.username} users -"
         "d /home/${cfg.username}/.pi/agent/extensions 0755 ${cfg.username} users -"
+        "C /home/${cfg.username}/.pi/agent/settings.json 0600 ${cfg.username} users - ${settingsFile}"
       ]
       ++ map (
         name:
         "L+ /home/${cfg.username}/.pi/agent/extensions/mm-${name} - - - - /etc/mm-pi/extensions/${name}"
       ) extensionNames;
     }
-    (mkIf (settings != { }) {
-      # Seed only when missing so Pi's interactive changes survive rebuilds.
-      systemd.tmpfiles.rules = [
-        "C /home/${cfg.username}/.pi/agent/settings.json 0600 ${cfg.username} users - ${settingsFile}"
-      ];
-    })
     (mkIf (cfg.models.providers != { }) {
       systemd.tmpfiles.rules = [
         "r /home/${cfg.username}/.pi/agent/models.json"
