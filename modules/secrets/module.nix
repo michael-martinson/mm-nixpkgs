@@ -1,6 +1,12 @@
 { config, lib, ... }:
 let
-  inherit (lib) mkEnableOption mkOption types;
+  inherit (lib)
+    mkEnableOption
+    mkOption
+    types
+    mergeAttrsList
+    attrsets
+    ;
   cfg = config.mm.secrets;
 in
 {
@@ -13,7 +19,10 @@ in
       type = path;
     };
     secrets = mkOption {
-      type = listOf str;
+      type = listOf (oneOf [
+        str
+        attrs
+      ]);
       default = [ ];
     };
   };
@@ -26,8 +35,8 @@ in
       ];
       secrets =
         let
-          defaultKeys = lib.attrsets.genAttrs (builtins.filter builtins.isString cfg.secrets) (_: { });
-          moreSecrets = builtins.filter builtins.isAttrs cfg.secrets;
+          defaultKeys = attrsets.genAttrs (builtins.filter builtins.isString cfg.secrets) (_: { });
+          moreSecrets = mergeAttrsList (builtins.filter builtins.isAttrs cfg.secrets);
         in
         defaultKeys // moreSecrets;
     };
