@@ -20,14 +20,13 @@ in
       hash = "sha256-qkXg4Vt+x3r1zka5htPtlO28B6bh+oiKGsinCdBASFA=";
     };
 
-    # Omit vendored_curl (link system libcurl) and desktop GUI terminal feature
-    # (not needed for headless/SSH multiplexing and avoids GUI dlopen deps).
-    postPatch = "";
-    buildNoDefaultFeatures = true;
-    buildFeatures = [
-      "plugins_from_target"
-      "web_server_capability"
-    ];
+    # Strip vendored_curl (link system libcurl so installCheckPhase passes) and
+    # the desktop GUI terminal feature (not needed for headless/SSH multiplexing).
+    postPatch = ''
+      substituteInPlace Cargo.toml \
+        --replace-fail ', "vendored_curl"' "" \
+        --replace-fail ', "terminal"' ""
+    '';
 
     patches = (old.patches or [ ]) ++ [ ./zellij-osc777.patch ];
   });
