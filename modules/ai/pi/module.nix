@@ -14,7 +14,6 @@ let
     types
     attrsets
     ;
-  inherit (config) sops;
   inherit (attrsets) optionalAttrs;
   cfg = config.mm.pi;
 
@@ -27,6 +26,21 @@ let
     settings = "https://www.googleapis.com/auth/gmail.settings.basic";
     labels = "https://www.googleapis.com/auth/gmail.labels";
   };
+
+  mcpServers =
+    (removeAttrs cfg.mcp [ "presets" ])
+    // optionalAttrs cfg.mcp.presets.gmail.enable {
+      gmail = {
+        url = "https://gmailmcp.googleapis.com/mcp/v1";
+        description = "Manage Gmail";
+        oauth = {
+          clientId = cfg.mcp.presets.gmail.clientId;
+          clientSecret = cfg.mcp.presets.gmail.clientSecret;
+          callbackPort = 8765;
+          scope = lib.concatStringsSep " " (map (name: gmailScopeUrls.${name}) cfg.mcp.presets.gmail.scopes);
+        };
+      };
+    };
 
 in
 {
@@ -53,29 +67,49 @@ in
         default = null;
       };
 
-      providerBaseUrls = mkOption {
-        description = "models.json providers.<id>.baseUrl - routes a built-in provider through a proxy/gateway, keeping its own models and auth.";
-        type = types.attrsOf types.str;
+      providers = mkOption {
+        description = "models.json providers.<id> entries for custom or proxied providers.";
+        type = types.attrsOf (pkgs.formats.json { }).type;
         default = { };
       };
     };
 
-    mcp = {
-      enable = mkEnableOption "pi mcp.json file";
-      gmail = {
-        enable = mkEnableOption "gmail MCP server for pi";
-        scopes = mkOption {
-          description = ''
-            Gmail access that pi asks for at sign-in.
+    mcp = mkOption {
+      description = ''
+        MCP servers for ~/.pi/agent/mcp.json. Every attribute except `presets` is an
+        mcp.json mcpServers entry: `mcp.<name> = { url = ...; }`.
+        Values can use sops placeholders.
+      '';
+      default = { };
+      type = types.submodule {
+        freeformType = (pkgs.formats.json { }).type;
+        options = {
+          presets = {
+            gmail = {
+              enable = mkEnableOption "gmail MCP server for pi";
+              clientId = mkOption {
+                description = "OAuth client ID.";
+                type = types.nonEmptyStr;
+              };
+              clientSecret = mkOption {
+                description = "OAuth client secret.";
+                type = types.nonEmptyStr;
+              };
+              scopes = mkOption {
+                description = ''
+                  Gmail access that pi asks for at sign-in.
 
-            * readonly: read mail. 
-            * modify: labels, trash, spam.
-            * compose: drafts and sending. settings: create filters.
-            * settings: create filter
-            * labels: create and edit labels.
-          '';
-          type = types.listOf (types.enum (builtins.attrNames gmailScopeUrls));
-          default = [ "readonly" ];
+                  * readonly: read mail.
+                  * modify: labels, trash, spam.
+                  * compose: drafts and sending.
+                  * settings: create filters.
+                  * labels: create and edit labels.
+                '';
+                type = types.listOf (types.enum (builtins.attrNames gmailScopeUrls));
+                default = [ "readonly" ];
+              };
+            };
+          };
         };
       };
     };
@@ -117,36 +151,23 @@ in
         }"
       ];
     })
-    (mkIf (cfg.models.providerBaseUrls != { }) {
+    (mkIf (cfg.models.providers != { }) {
       systemd.tmpfiles.rules = [
         "r /home/${cfg.username}/.pi/agent/models.json"
         "C /home/${cfg.username}/.pi/agent/models.json 0600 ${cfg.username} users - ${
           pkgs.writeText "models.json" (
             builtins.toJSON {
-              providers = lib.mapAttrs (_name: baseUrl: { inherit baseUrl; }) cfg.models.providerBaseUrls;
+              providers = cfg.models.providers;
             }
           )
         }"
       ];
     })
-    (mkIf cfg.mcp.enable {
+    (mkIf (mcpServers != { }) {
       sops.templates."pi-mcp.json" = {
         owner = cfg.username;
         content = builtins.toJSON {
-          mcpServers =
-            { }
-            // optionalAttrs (cfg.mcp.gmail.enable) {
-              gmail = {
-                url = "https://gmailmcp.googleapis.com/mcp/v1";
-                description = "Manage Gmail";
-                oauth = {
-                  clientId = sops.placeholder.gmail-mcp-client-id;
-                  clientSecret = sops.placeholder.gmail-mcp-client-secret;
-                  callbackPort = 8765;
-                  scope = lib.concatStringsSep " " (map (name: gmailScopeUrls.${name}) cfg.mcp.gmail.scopes);
-                };
-              };
-            };
+          inherit mcpServers;
         };
       };
 
