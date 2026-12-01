@@ -20,7 +20,10 @@ in
   config = {
     sops = {
       defaultSopsFile = cfg.defaultSopsFile;
-      age.sshKeyPaths = [ "/home/${cfg.username}/.ssh/id_ed25519" ];
+      age.sshKeyPaths = [
+        "/home/${cfg.username}/.ssh/id_ed25519"
+        "/etc/ssh/ssh_host_ed25519_key"
+      ];
       secrets = lib.attrsets.genAttrs cfg.secrets (_: { });
     };
   };
