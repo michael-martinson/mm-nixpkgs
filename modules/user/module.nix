@@ -95,7 +95,6 @@ in
           cfg.packages
           ++ (defaultShellPackages pkgs)
           ++ [
-            wezterm
             bitwarden-desktop
             zen-browser
             nextcloud-client
@@ -114,6 +113,10 @@ in
           useHomeManager = mkDefault cfg.homeManager.enable;
         };
         neovim.enable = mkDefault true;
+        zellij = {
+          enable = mkDefault true;
+          username = mkDefault cfg.username;
+        };
         aws.enable = mkDefault true;
       };
 
