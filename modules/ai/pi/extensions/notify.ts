@@ -1,6 +1,7 @@
 /*
   Pi notify extension: forwards turn-complete, error, and input-needed alerts
   to Apprise (--tag pi) with session, task, reply, and Zellij context.
+  Off by default; toggle per session with `/notify` (or `--notify` CLI flag).
 */
 import { execFile } from "node:child_process";
 import { homedir, hostname } from "node:os";
@@ -15,6 +16,8 @@ interface ZellijPane {
 }
 
 const MAX_SNIPPET = 180;
+const CUSTOM_TYPE = "mm-notify-state";
+const STATUS_KEY = "mm-notify";
 
 function formatCwd(cwd: string): string {
   const home = homedir();
@@ -106,6 +109,19 @@ function getZellijLocation(): Promise<string | undefined> {
   });
 }
 
+// Read persisted on/off state from the active session, defaulting to false.
+function readSessionEnabled(ctx: any, fallback: boolean): boolean {
+  const entries = ctx?.sessionManager?.getEntries?.();
+  if (!Array.isArray(entries)) return fallback;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i];
+    if (entry?.type === "custom" && entry.customType === CUSTOM_TYPE && typeof entry.data?.enabled === "boolean") {
+      return entry.data.enabled;
+    }
+  }
+  return fallback;
+}
+
 // Forward the alert to Apprise targets tagged "pi" (no-op if Apprise is absent).
 async function notifyApprise(pi: any, ctx: any, statusLine: string, detailLine?: string): Promise<void> {
   const cwd = ctx?.cwd || process.cwd();
@@ -132,9 +148,51 @@ async function notifyApprise(pi: any, ctx: any, statusLine: string, detailLine?:
 }
 
 export default function (pi: any) {
+  let enabled = false;
+
+  pi.registerFlag("notify", {
+    description: "Enable Apprise notifications for this session",
+    type: "boolean",
+    default: false,
+  });
+
+  function updateFooter(ctx: any): void {
+    ctx?.ui?.setStatus?.(STATUS_KEY, enabled ? "notify:on" : undefined);
+  }
+
+  pi.on("session_start", async (_event: any, ctx: any) => {
+    const flagOn = pi.getFlag?.("notify") === true;
+    enabled = readSessionEnabled(ctx, flagOn);
+    updateFooter(ctx);
+  });
+
+  pi.registerCommand("notify", {
+    description: "Toggle Apprise notifications for this session (/notify [on|off|status])",
+    handler: async (args: string, ctx: any) => {
+      const arg = (args || "").trim().toLowerCase();
+      if (arg === "status") {
+        ctx.ui?.notify?.(`Apprise notifications are ${enabled ? "ON" : "OFF"}`, "info");
+        return;
+      }
+      if (arg === "on") {
+        enabled = true;
+      } else if (arg === "off") {
+        enabled = false;
+      } else if (arg === "") {
+        enabled = !enabled;
+      } else {
+        ctx.ui?.notify?.("Usage: /notify [on|off|status]", "warning");
+        return;
+      }
+      pi.appendEntry(CUSTOM_TYPE, { enabled });
+      updateFooter(ctx);
+      ctx.ui?.notify?.(`Apprise notifications ${enabled ? "enabled" : "disabled"} for this session`, "info");
+    },
+  });
+
   // Fires once the full run settles (after retries, compaction, and follow-ups).
   pi.on("agent_settled", async (event: any, ctx: any) => {
-    if (event?.aborted) return;
+    if (!enabled || event?.aborted) return;
     const { task, reply, error } = getLatestTurnContext(ctx);
     if (error) {
       await notifyApprise(pi, ctx, task ? `Failed: ${task}` : "Run failed", `Error: ${error}`);
@@ -146,6 +204,7 @@ export default function (pi: any) {
 
   // Fires when an extension opens a blocking user prompt.
   pi.on("ui_prompt_start", async (event: any, ctx: any) => {
+    if (!enabled) return;
     const kind = event?.kind ? ` (${event.kind})` : "";
     const prompt = event?.title ? summarizeText(event.title) : "Waiting for user input";
     const { task } = getLatestTurnContext(ctx);
