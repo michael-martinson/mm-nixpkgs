@@ -43,6 +43,14 @@ in
         shellInit = cfg.shellInit;
       };
     }
+    (mkIf config.services.tailscale.enable {
+      # Accepted subnet routes win over the LAN route on Linux. Turn them off on the LAN
+      # that the route covers (home), so LAN traffic goes directly and not through the router node.
+      programs.fish.shellAbbrs = {
+        ts-away = "sudo tailscale set --accept-routes=true";
+        ts-home = "sudo tailscale set --accept-routes=false";
+      };
+    })
     (mkIf cfg.useHomeManager {
       mm.user.homeManager.config = {
         xdg.configFile."fish/functions".source = ./functions;
