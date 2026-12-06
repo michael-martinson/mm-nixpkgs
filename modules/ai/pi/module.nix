@@ -69,6 +69,17 @@ in
 
     package = mkPackageOption pkgs "pi" { };
 
+    clipboardOsc52 = mkOption {
+      description = ''
+        Also send copied text to the terminal as OSC 52 (PI_CLIPBOARD_OSC52=1), so it reaches
+        the clipboard of the machine you type on. Pi does this over SSH by default, but not in a
+        multiplexer session (e.g. Zellij) started locally and attached over SSH later: that
+        session has no SSH variables. Harmless locally: Pi still writes the local clipboard first.
+      '';
+      type = types.bool;
+      default = true;
+    };
+
     settings = mkOption {
       description = ''
         Extra settings merged over the defaults (defaultTools = [ "+codemode" ],
@@ -144,6 +155,7 @@ in
   config = mkIf cfg.enable (mkMerge [
     {
       environment.systemPackages = [ cfg.package ];
+      environment.sessionVariables = optionalAttrs cfg.clipboardOsc52 { PI_CLIPBOARD_OSC52 = "1"; };
 
       environment.etc = lib.listToAttrs (
         map (name: {
