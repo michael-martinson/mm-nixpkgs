@@ -20,6 +20,10 @@ let
     ;
   cfg = config.mm.dev.zellij;
   configFile = pkgs.writeText "zellij-config.kdl" cfg.configText;
+  altAActions = {
+    host = "FocusHostSession";
+    guest = "FocusGuestSession";
+  };
 in
 {
   options.mm.dev.zellij = {
@@ -30,11 +34,25 @@ in
       type = types.nonEmptyStr;
     };
 
+    altAFocus = mkOption {
+      description = ''
+        The session that Alt+a focuses. Use "host" on the machine that hosts
+        nested sessions. Use "guest" on a machine that connects to them.
+      '';
+      type = types.enum [
+        "host"
+        "guest"
+      ];
+      default = "guest";
+    };
+
     configText = mkOption {
       description = "Contents of ~/.config/zellij/config.kdl.";
       type = types.lines;
-      default = builtins.readFile ./config.kdl;
-      defaultText = lib.literalExpression "the contents of ./config.kdl";
+      default = builtins.replaceStrings [ "@altAAction@" ] [ altAActions.${cfg.altAFocus} ] (
+        builtins.readFile ./config.kdl
+      );
+      defaultText = lib.literalExpression "the contents of ./config.kdl, with the Alt+a action from altAFocus";
     };
   };
 

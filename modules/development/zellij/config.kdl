@@ -6,7 +6,7 @@ keybinds preset="default" {
         unbind "Alt down"
         unbind "Alt up"
         unbind "Alt right"
-        bind "Alt a" { FocusHostSession; SwitchToMode "normal"; }
+        bind "Alt a" { @altAAction@; SwitchToMode "normal"; }
     }
 }
 
@@ -20,7 +20,6 @@ web_client {
 
 theme "blade-runner"
 nested_session_handling "descend"
-stacked_pane_list_orientation "horizontal"
 
 attention {
     done_threshold_secs 3
