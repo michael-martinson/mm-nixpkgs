@@ -6,7 +6,7 @@ inputs.self.library.defaultSystems (
 
     inherit (pkgs.myLibrary) defaultShellPackages;
 
-    fishShellInit = builtins.readFile ../modules/fish/fish-shell-init.fish;
+    fishShellInit = builtins.readFile ../modules/development/fish/fish-shell-init.fish;
   in
   {
     fish = pkgs.mkShell {
