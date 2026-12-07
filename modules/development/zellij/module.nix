@@ -1,6 +1,7 @@
 /*
   Shared Zellij configuration: installs Zellij (including the desktop terminal
-  app) and seeds ~/.config/zellij/config.kdl for the configured user.
+  app) and seeds ~/.config/zellij/config.kdl for the configured user if the
+  file does not exist. The user owns the file after that.
 
   Standalone: set mm.dev.zellij.enable and username directly. Or let
   mm.user.enable turn this on via mkDefault.
@@ -59,12 +60,11 @@ in
   config = mkIf cfg.enable {
     users.users.${cfg.username}.packages = [ pkgs.zellij ];
 
-    # Writable copy replaced on rebuild so Zellij's Settings screen can edit it
-    # while rebuilds keep machines in sync.
+    # Seed a writable copy only when the file does not exist. Rebuilds keep user edits.
+    # Delete the file to get the current default again.
     systemd.tmpfiles.rules = [
       "d /home/${cfg.username}/.config 0755 ${cfg.username} users -"
       "d /home/${cfg.username}/.config/zellij 0755 ${cfg.username} users -"
-      "r /home/${cfg.username}/.config/zellij/config.kdl"
       "C /home/${cfg.username}/.config/zellij/config.kdl 0644 ${cfg.username} users - ${configFile}"
     ];
   };
