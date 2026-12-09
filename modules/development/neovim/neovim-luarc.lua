@@ -20,6 +20,14 @@ require("lazy").setup({
   spec = {
     -- add LazyVim and import its plugins
     { "LazyVim/LazyVim", import = "lazyvim.plugins" },
+    -- LazyVim extras
+    { import = "lazyvim.plugins.extras.util.octo" },
+    {
+      "pwntester/octo.nvim",
+      opts = {
+        default_to_projects_v2 = false,
+      },
+    },
     -- Load custom plugins from lua/plugins/*.lua
     -- Your custom plugin configs override or extend LazyVim defaults
     { import = "plugins" },
