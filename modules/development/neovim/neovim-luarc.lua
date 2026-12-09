@@ -24,9 +24,15 @@ require("lazy").setup({
     { import = "lazyvim.plugins.extras.util.octo" },
     {
       "pwntester/octo.nvim",
-      opts = {
-        default_to_projects_v2 = false,
-      },
+      opts = function(_, opts)
+        opts.default_to_projects_v2 = false
+        -- Auto-detect GitHub Enterprise host from git origin so octo strips github.com-only GraphQL fields.
+        local remote = vim.fn.systemlist({ "git", "remote", "get-url", "origin" })[1] or ""
+        local host = remote:match("^[^@]+@([^:/]+)") or remote:match("^https?://([^/]+)")
+        if host and host ~= "" and host ~= "github.com" then
+          opts.github_hostname = host
+        end
+      end,
     },
     -- Load custom plugins from lua/plugins/*.lua
     -- Your custom plugin configs override or extend LazyVim defaults
