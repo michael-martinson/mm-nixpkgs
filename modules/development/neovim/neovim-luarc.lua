@@ -24,6 +24,13 @@ require("lazy").setup({
     { import = "lazyvim.plugins.extras.util.octo" },
     {
       "pwntester/octo.nvim",
+      keys = {
+        {
+          "<leader>gv",
+          "<cmd>Octo search is:pr is:open review-requested:@me<CR>",
+          desc = "PRs Awaiting My Review (Octo)",
+        },
+      },
       opts = function(_, opts)
         opts.default_to_projects_v2 = false
         -- Auto-detect GitHub Enterprise host from git origin so octo strips github.com-only GraphQL fields.
