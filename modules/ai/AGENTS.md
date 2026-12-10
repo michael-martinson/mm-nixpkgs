@@ -144,3 +144,4 @@ Create `outputs/` only when it has content. Use short lowercase names with hyphe
 - Keep PR descriptions concise: problem, fix, testing -- skip narrating the investigation process, dead ends, or exploratory back-and-forth
 - **NEVER push to remote without explicit user approval**
 - Never run destructive git operations (force push, hard reset, history rewrite, deleting unmerged branches) without explicit user approval
+- When told to use a git worktree, create it at `~/worktrees/<repo>/<branch>`
